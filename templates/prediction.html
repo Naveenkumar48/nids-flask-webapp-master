@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NIDS — Prediction Result</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="nav-brand">
+      <span class="nav-icon">⬡</span>
+      <span class="nav-title">NIDS</span>
+      <span class="nav-sub">Network Intrusion Detection System</span>
+    </div>
+    <div class="nav-badges">
+      <span class="badge badge--green">● Live</span>
+      <span class="badge badge--blue">NSL-KDD</span>
+    </div>
+  </nav>
+
+  <main class="container result-page">
+
+    {% if error %}
+    <!-- ── Error state ── -->
+    <div class="result-card result-card--error">
+      <div class="result-icon">⚠</div>
+      <div class="result-label">Input Error</div>
+      <div class="result-class result-class--error">{{ error }}</div>
+      <p class="result-desc">Please check your input values and try again.</p>
+      <a href="/" class="btn-back">← Back to Form</a>
+    </div>
+
+    {% elif output %}
+    <!-- ── Result state ── -->
+    {% set cls_map = {
+      'Normal': ('normal', '⬡', 'Legitimate traffic — no intrusion detected.', 'The connection parameters indicate normal network behavior. No malicious activity was identified.'),
+      'DOS':    ('dos',    '⚡', 'Denial of Service Attack Detected', 'This connection exhibits characteristics of a DoS attack. The attacker is attempting to exhaust network resources, preventing legitimate users from accessing services. Immediate action recommended.'),
+      'PROBE':  ('probe',  '⊙', 'Probe / Surveillance Attack Detected', 'This connection shows probe attack patterns. An attacker is gathering information about the network — scanning ports, identifying services, or mapping the network topology.'),
+      'R2L':    ('r2l',    '⬢', 'Remote-to-Local Attack Detected', 'This connection indicates an R2L attack. An unauthorized remote user is attempting to gain local access to the system, potentially through credential theft or exploitation of remote services.'),
+      'U2R':    ('u2r',    '△', 'User-to-Root Attack Detected', 'This connection shows U2R attack characteristics. A local user is attempting to escalate privileges to root/administrator level, likely exploiting a local vulnerability such as a buffer overflow.')
+    } %}
+    {% set cls_key, cls_icon, cls_title, cls_desc = cls_map.get(output, ('unknown','?','Unknown Classification','Unable to determine attack class.')) %}
+
+    <div class="result-card result-card--{{ cls_key }}">
+      <div class="result-pulse" aria-hidden="true"></div>
+      <div class="result-icon">{{ cls_icon }}</div>
+
+      <div class="result-label">Classification Result</div>
+      <div class="result-class">{{ output }}</div>
+      <div class="result-title">{{ cls_title }}</div>
+      <p class="result-desc">{{ cls_desc }}</p>
+
+      {% if output != 'Normal' %}
+      <div class="result-alert">
+        <span class="alert-dot"></span>
+        Threat Detected — Review network logs immediately
+      </div>
+      {% endif %}
+
+      <!-- Feature summary -->
+      {% if features %}
+      <details class="feature-details">
+        <summary>View analyzed features</summary>
+        <div class="feature-grid">
+          {% for name, val in features.items() %}
+          <div class="feature-row">
+            <span class="feature-name">{{ name }}</span>
+            <span class="feature-val">{{ "%.4f"|format(val) }}</span>
+          </div>
+          {% endfor %}
+        </div>
+      </details>
+      {% endif %}
+
+      <div class="result-actions">
+        <a href="/" class="btn-back">← Analyze Another</a>
+      </div>
+    </div>
+
+    {% else %}
+    <!-- ── No result ── -->
+    <div class="result-card result-card--empty">
+      <div class="result-icon">?</div>
+      <div class="result-label">No Result</div>
+      <p class="result-desc">No prediction was made. Please submit the form first.</p>
+      <a href="/" class="btn-back">← Go to Form</a>
+    </div>
+    {% endif %}
+
+  </main>
+
+  <footer class="site-footer">
+    <span>NIDS &mdash; Network Intrusion Detection System</span>
+    <span>Dataset: NSL-KDD (KDDCUP'99)</span>
+    <span>Model: Logistic Regression</span>
+  </footer>
+
+  <!-- Animate in -->
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      const card = document.querySelector('.result-card');
+      if (card) {
+        card.style.opacity = '0';
+        card.style.transform = 'translateY(24px)';
+        requestAnimationFrame(() => {
+          card.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+          card.style.opacity = '1';
+          card.style.transform = 'translateY(0)';
+        });
+      }
+    });
+  </script>
+</body>
+</html>

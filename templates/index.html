@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NIDS — Network Intrusion Detection System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+
+  <!-- Background grid -->
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <!-- ── Navbar ───────────────────────── -->
+  <nav class="navbar">
+    <div class="nav-brand">
+      <span class="nav-icon">⬡</span>
+      <span class="nav-title">NIDS</span>
+      <span class="nav-sub">Network Intrusion Detection System</span>
+    </div>
+    <div class="nav-badges">
+      <span class="badge badge--green">● Live</span>
+      <span class="badge badge--blue">NSL-KDD</span>
+    </div>
+  </nav>
+
+  <!-- ── Hero ─────────────────────────── -->
+  <header class="hero">
+    <div class="hero-label">ML-POWERED SECURITY</div>
+    <h1 class="hero-title">Detect Network<br><em>Intrusions</em> in Real Time</h1>
+    <p class="hero-desc">
+      Enter your network connection parameters below. The model will classify the
+      traffic as <strong>Normal</strong> or flag it as one of four attack types.
+    </p>
+    <div class="attack-classes">
+      <span class="cls cls--normal">Normal</span>
+      <span class="cls cls--dos">DoS</span>
+      <span class="cls cls--probe">Probe</span>
+      <span class="cls cls--r2l">R2L</span>
+      <span class="cls cls--u2r">U2R</span>
+    </div>
+  </header>
+
+  <!-- ── Main Form ─────────────────────── -->
+  <main class="container">
+    <form action="/predict" method="post" class="card" id="predict-form" novalidate>
+
+      <div class="card-header">
+        <span class="card-icon">⟨/⟩</span>
+        <span>Connection Parameters</span>
+        <span class="card-required">* required</span>
+      </div>
+
+      <div class="form-grid">
+
+        <!-- Attack Type -->
+        <div class="field field--full">
+          <label class="field-label" for="attack">
+            Attack Type <span class="req">*</span>
+            <span class="field-hint">Known attack signature in the connection</span>
+          </label>
+          <div class="select-wrap">
+            <select id="attack" name="attack" required>
+              <option value="0">Other / Unknown</option>
+              <option value="1">neptune  — DoS</option>
+              <option value="2">normal  — Legitimate Traffic</option>
+              <option value="3">satan  — Probe</option>
+            </select>
+            <span class="select-arrow">▾</span>
+          </div>
+        </div>
+
+        <!-- Count -->
+        <div class="field">
+          <label class="field-label" for="count">
+            Count <span class="req">*</span>
+            <span class="field-hint">Connections to same destination in 2 sec</span>
+          </label>
+          <input type="number" id="count" name="count"
+                 placeholder="e.g. 229" min="0" max="511" step="1"
+                 required />
+        </div>
+
+        <!-- dst_host_srv_count -->
+        <div class="field">
+          <label class="field-label" for="dst_host_srv_count">
+            Dst Host Srv Count <span class="req">*</span>
+            <span class="field-hint">Connections with same destination port number</span>
+          </label>
+          <input type="number" id="dst_host_srv_count" name="dst_host_srv_count"
+                 placeholder="e.g. 10" min="0" max="255" step="1"
+                 required />
+        </div>
+
+        <!-- dst_host_same_srv_rate -->
+        <div class="field">
+          <label class="field-label" for="dst_host_same_srv_rate">
+            Dst Host Same Srv Rate <span class="req">*</span>
+            <span class="field-hint">% connections to same service in dst_host_count</span>
+          </label>
+          <input type="number" id="dst_host_same_srv_rate" name="dst_host_same_srv_rate"
+                 placeholder="e.g. 0.04" min="0" max="1" step="0.01"
+                 required />
+        </div>
+
+        <!-- dst_host_diff_srv_rate -->
+        <div class="field">
+          <label class="field-label" for="dst_host_diff_srv_rate">
+            Dst Host Diff Srv Rate <span class="req">*</span>
+            <span class="field-hint">% connections to different services in dst_host_count</span>
+          </label>
+          <input type="number" id="dst_host_diff_srv_rate" name="dst_host_diff_srv_rate"
+                 placeholder="e.g. 0.06" min="0" max="1" step="0.01"
+                 required />
+        </div>
+
+        <!-- dst_host_same_src_port_rate -->
+        <div class="field">
+          <label class="field-label" for="dst_host_same_src_port_rate">
+            Dst Host Same Src Port Rate <span class="req">*</span>
+            <span class="field-hint">% connections from same source port in dst_host_srv_count</span>
+          </label>
+          <input type="number" id="dst_host_same_src_port_rate" name="dst_host_same_src_port_rate"
+                 placeholder="e.g. 0.00" min="0" max="1" step="0.01"
+                 required />
+        </div>
+
+        <!-- Flag -->
+        <div class="field">
+          <label class="field-label" for="flag">
+            Flag <span class="req">*</span>
+            <span class="field-hint">Status of the connection — Normal or Error</span>
+          </label>
+          <div class="select-wrap">
+            <select id="flag" name="flag" required>
+              <option value="0">Other</option>
+              <option value="1">S0 — No reply from destination</option>
+              <option value="2">SF — Normal established</option>
+            </select>
+            <span class="select-arrow">▾</span>
+          </div>
+        </div>
+
+        <!-- last_flag -->
+        <div class="field">
+          <label class="field-label" for="last_flag">
+            Last Flag <span class="req">*</span>
+            <span class="field-hint">Numeric code of last connection flag</span>
+          </label>
+          <input type="number" id="last_flag" name="last_flag"
+                 placeholder="e.g. 21" min="0" step="1"
+                 required />
+        </div>
+
+        <!-- logged_in -->
+        <div class="field">
+          <label class="field-label" for="logged_in">
+            Logged In <span class="req">*</span>
+            <span class="field-hint">1 = successfully logged in, 0 = otherwise</span>
+          </label>
+          <div class="select-wrap">
+            <select id="logged_in" name="logged_in" required>
+              <option value="0">0 — Not logged in</option>
+              <option value="1">1 — Logged in</option>
+            </select>
+            <span class="select-arrow">▾</span>
+          </div>
+        </div>
+
+        <!-- same_srv_rate -->
+        <div class="field">
+          <label class="field-label" for="same_srv_rate">
+            Same Srv Rate <span class="req">*</span>
+            <span class="field-hint">% connections to same service in 2-second window</span>
+          </label>
+          <input type="number" id="same_srv_rate" name="same_srv_rate"
+                 placeholder="e.g. 0.04" min="0" max="1" step="0.01"
+                 required />
+        </div>
+
+        <!-- serror_rate -->
+        <div class="field">
+          <label class="field-label" for="serror_rate">
+            Serror Rate <span class="req">*</span>
+            <span class="field-hint">% connections with SYN error flags (S0,S1,S2,S3)</span>
+          </label>
+          <input type="number" id="serror_rate" name="serror_rate"
+                 placeholder="e.g. 0.00" min="0" max="1" step="0.01"
+                 required />
+        </div>
+
+        <!-- service_http -->
+        <div class="field">
+          <label class="field-label" for="service_http">
+            Service HTTP <span class="req">*</span>
+            <span class="field-hint">Is the destination service HTTP?</span>
+          </label>
+          <div class="select-wrap">
+            <select id="service_http" name="service_http" required>
+              <option value="0">No</option>
+              <option value="1">Yes</option>
+            </select>
+            <span class="select-arrow">▾</span>
+          </div>
+        </div>
+
+      </div><!-- /form-grid -->
+
+      <div class="form-footer">
+        <button type="submit" class="btn-predict" id="submit-btn">
+          <span class="btn-icon">▶</span>
+          <span class="btn-label">Analyze Connection</span>
+          <span class="btn-loader" aria-hidden="true"></span>
+        </button>
+        <button type="reset" class="btn-reset">Reset</button>
+      </div>
+
+    </form><!-- /card -->
+
+    <!-- ── Info cards ── -->
+    <section class="info-grid" aria-label="Attack class reference">
+      <div class="info-card">
+        <div class="info-icon info-icon--green">⬡</div>
+        <div class="info-title">Normal</div>
+        <div class="info-body">Legitimate network traffic. No threat detected.</div>
+      </div>
+      <div class="info-card">
+        <div class="info-icon info-icon--red">⚡</div>
+        <div class="info-title">DoS</div>
+        <div class="info-body">Denial of Service — depletes victim resources (e.g. SYN flooding, Neptune).</div>
+      </div>
+      <div class="info-card">
+        <div class="info-icon info-icon--yellow">⊙</div>
+        <div class="info-title">Probe</div>
+        <div class="info-body">Surveillance attack — port scanning, OS fingerprinting (e.g. Satan, Nmap).</div>
+      </div>
+      <div class="info-card">
+        <div class="info-icon info-icon--orange">⬢</div>
+        <div class="info-title">R2L</div>
+        <div class="info-body">Remote-to-Local — unauthorized remote access (e.g. password guessing, FTP write).</div>
+      </div>
+      <div class="info-card">
+        <div class="info-icon info-icon--purple">△</div>
+        <div class="info-title">U2R</div>
+        <div class="info-body">User-to-Root — local privilege escalation (e.g. buffer overflow, rootkit).</div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <span>NIDS &mdash; Network Intrusion Detection System</span>
+    <span>Dataset: NSL-KDD (KDDCUP'99)</span>
+    <span>Model: Logistic Regression</span>
+  </footer>
+
+  <script>
+    // Loading state on submit
+    document.getElementById('predict-form').addEventListener('submit', function () {
+      const btn = document.getElementById('submit-btn');
+      btn.classList.add('loading');
+      btn.disabled = true;
+    });
+  </script>
+</body>
+</html>
